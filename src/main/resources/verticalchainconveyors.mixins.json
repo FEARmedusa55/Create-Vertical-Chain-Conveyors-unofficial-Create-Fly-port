@@ -4,25 +4,19 @@
     "package": "com.osyris.verticalchainconveyors.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
+        "AllHandleMixin",
         "ChainConveyorBlockEntityMixin",
         "ChainConveyorBlockMixin",
-        "ChainConveyorBlockStateMixin",
-        "ChainConveyorBlockTransformMixin",
-        "ChainConveyorConnectionPacketMixin",
-        "ChainConveyorShapeBBMixin",
-        "VCCCachedRenderBBAccessor",
-        "VCCChainConveyorConnectionPacketAccessor"
+        "VCCCachedRenderBBAccessor"
     ],
     "client": [
-        "ChainConveyorShapeBBClientMixin",
+        "ChainConveyorClientBehaviourMixin",
         "ChainConveyorConnectionHandlerMixin",
-        "VCCBlockEntityVisualVisibilityMixin",
+        "ChainConveyorRenderStateMixin",
         "ChainConveyorRendererMixin",
         "ChainConveyorRidingHandlerMixin",
-        "ChainConveyorVisualMixin",
-        "VCCChainVisualAccessor",
-        "VCCSingleAxisVisualAccessor",
-        "VCCVisualAccessor"
+        "ChainConveyorShapeBBMixin",
+        "ChainConveyorVisualMixin"
     ],
     "injectors": {
         "defaultRequire": 1

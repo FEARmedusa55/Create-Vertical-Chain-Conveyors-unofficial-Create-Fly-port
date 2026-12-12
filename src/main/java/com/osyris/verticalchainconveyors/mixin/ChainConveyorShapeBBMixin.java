@@ -8,13 +8,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorShape;
-import com.osyris.verticalchainconveyors.AxisContext;
-import com.osyris.verticalchainconveyors.VCCChainConveyorBBFacing;
+import com.zurrtum.create.client.content.kinetics.chainConveyor.ChainConveyorShape;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.osyris.verticalchainconveyors.client.VCCChainConveyorBBFacing;
+import com.zurrtum.create.AllShapes;
 import com.osyris.verticalchainconveyors.VCCChainConveyorMath;
 
-import net.createmod.catnip.math.VecHelper;
+import com.zurrtum.create.catnip.math.VecHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -25,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * rotation axis change per facing; the radius stays fixed at 0.875 (same as the
  * original private final field).
  */
-@Mixin(value = ChainConveyorShape.ChainConveyorBB.class, remap = false)
+@Mixin(ChainConveyorShape.ChainConveyorBB.class)
 public abstract class ChainConveyorShapeBBMixin implements VCCChainConveyorBBFacing {
 
     @Shadow private AABB bounds;
@@ -33,7 +39,7 @@ public abstract class ChainConveyorShapeBBMixin implements VCCChainConveyorBBFac
     // ChainConveyorBB.radius == 0.875 (final field, same for all axes)
     @Unique private static final double VCC_RADIUS = 0.875;
 
-    /** captured from the thread-local at construction time */
+    /** set by the client behaviour right after it builds the shapes */
     @Unique private Direction vcc_facing;
 
     /**
@@ -45,25 +51,39 @@ public abstract class ChainConveyorShapeBBMixin implements VCCChainConveyorBBFac
 
     @Unique
     @Override
-    public Direction vccFacing() {
-        return vcc_facing;
-    }
+    public void vccSetFacing(Direction facing) {
+        vcc_facing = facing;
 
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void vccCaptureFacing(Vec3 center, CallbackInfo ci) {
-        vcc_facing = AxisContext.CURRENT_FACING.get();
-
-        if (vcc_facing == null || vcc_facing == Direction.DOWN) {
-            // facing=DOWN matches Create's original hard-coded path — leave it alone
+        if (facing == Direction.DOWN) {
+            // facing=DOWN matches Create's original hard-coded path, leave it alone
             vcc_center = null;
         } else {
             vcc_center = new Vec3(
-                    0.5 + vcc_facing.getStepX() * 0.25,
-                    0.5 + vcc_facing.getStepY() * 0.25,
-                    0.5 + vcc_facing.getStepZ() * 0.25
+                    0.5 + facing.getStepX() * 0.25,
+                    0.5 + facing.getStepY() * 0.25,
+                    0.5 + facing.getStepZ() * 0.25
             );
-            bounds = VCCChainConveyorMath.loopInteractionBounds(vcc_facing);
+            bounds = VCCChainConveyorMath.loopInteractionBounds(facing);
         }
+    }
+
+    /** Turns Create's loop outline into the plane of a wall conveyor. */
+    @Inject(method = "submitOutline", at = @At("HEAD"), cancellable = true)
+    private void vccSubmitOutline(Minecraft mc, BlockPos anchor, PoseStack ms, SubmitNodeCollector queue,
+            float width, CallbackInfo ci) {
+        if (vcc_facing == null || vcc_facing.getAxis() == Direction.Axis.Y)
+            return;
+
+        ms.pushPose();
+        ms.translate(0.5f, 0.5f, 0.5f);
+        ms.rotate((vcc_facing.getAxis() == Direction.Axis.X ? Axis.ZP : Axis.XP).rotationDegrees(90));
+        ms.translate(-0.5f, -0.5f, -0.5f);
+        RenderType type = mc.gameRenderer.useImprovedTransparency()
+                ? RenderTypes.linesTranslucentNoDepthWrite()
+                : RenderTypes.linesTranslucent();
+        queue.submitShapeOutline(ms, AllShapes.CHAIN_CONVEYOR_INTERACTION, type, 0x66000000, width, true);
+        ms.popPose();
+        ci.cancel();
     }
 
     /**

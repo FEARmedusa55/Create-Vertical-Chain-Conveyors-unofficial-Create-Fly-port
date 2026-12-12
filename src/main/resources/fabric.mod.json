@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "verticalchainconveyors",
+  "version": "${version}",
+  "name": "Create: Vertical Chain Conveyors (unofficial port)",
+  "description": "Mount Create Chain Conveyors on floors, ceilings and walls. Unofficial Create Fly port of the mod by Osyris, made with AI.",
+  "authors": ["Osyris"],
+  "contributors": ["FEARmedusa55"],
+  "contact": {
+    "sources": "https://github.com/osyrisrblx/Create-Vertical-Chain-Conveyors"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "mixins": ["verticalchainconveyors.mixins.json"],
+  "entrypoints": {
+    "main": ["com.osyris.verticalchainconveyors.VerticalChainConveyors"],
+    "client": ["com.osyris.verticalchainconveyors.client.VerticalChainConveyorsClient"]
+  },
+  "custom": {
+    "fabric:resource_load_order": {
+      "after": ["create"]
+    }
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.3- <26.4-",
+    "fabric-api": "*",
+    "create": ">=6.0.9-3 <6.1.0"
+  }
+}

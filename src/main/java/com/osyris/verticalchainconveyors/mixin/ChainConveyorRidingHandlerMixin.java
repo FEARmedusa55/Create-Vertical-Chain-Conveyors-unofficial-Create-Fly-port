@@ -4,11 +4,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorRidingHandler;
+import com.zurrtum.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
+import com.zurrtum.create.client.content.kinetics.chainConveyor.ChainConveyorRidingHandler;
 import com.osyris.verticalchainconveyors.VCCChainConveyorMath;
 
-import net.createmod.catnip.math.VecHelper;
+import com.zurrtum.create.catnip.math.VecHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
-@Mixin(value = ChainConveyorRidingHandler.class, remap = false)
+@Mixin(ChainConveyorRidingHandler.class)
 public abstract class ChainConveyorRidingHandlerMixin {
 
     // ChainConveyorRidingHandler.clientTick computes the on-loop rider target as
@@ -27,8 +27,7 @@ public abstract class ChainConveyorRidingHandlerMixin {
     // our value.
 
     @Redirect(method = "clientTick", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/phys/Vec3;atBottomCenterOf(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/phys/Vec3;",
-            remap = false))
+            target = "Lnet/minecraft/world/phys/Vec3;atBottomCenterOf(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/phys/Vec3;"))
     private static Vec3 vccRiderLoopCenter(net.minecraft.core.Vec3i vec) {
         BlockPos pos = (BlockPos) vec;
         Direction facing = vccFacingAt(pos);
@@ -40,7 +39,7 @@ public abstract class ChainConveyorRidingHandlerMixin {
     }
 
     @Redirect(method = "clientTick", at = @At(value = "INVOKE",
-            target = "Lnet/createmod/catnip/math/VecHelper;rotate(Lnet/minecraft/world/phys/Vec3;DLnet/minecraft/core/Direction$Axis;)Lnet/minecraft/world/phys/Vec3;"))
+            target = "Lcom/zurrtum/create/catnip/math/VecHelper;rotate(Lnet/minecraft/world/phys/Vec3;DLnet/minecraft/core/Direction$Axis;)Lnet/minecraft/world/phys/Vec3;"))
     private static Vec3 vccRiderLoopOffset(Vec3 vec, double angle, Direction.Axis axis) {
         BlockPos pos = ChainConveyorRidingHandler.ridingChainConveyor;
         if (pos == null)
@@ -54,7 +53,7 @@ public abstract class ChainConveyorRidingHandlerMixin {
     }
 
     @Redirect(method = "updateTargetPosition", at = @At(value = "INVOKE",
-            target = "Lcom/simibubi/create/content/kinetics/chainConveyor/ChainConveyorBlockEntity;wrapAngle(F)F",
+            target = "Lcom/zurrtum/create/content/kinetics/chainConveyor/ChainConveyorBlockEntity;wrapAngle(F)F",
             ordinal = 0))
     private static float vccRiderTargetLoopEntry(ChainConveyorBlockEntity source, float vanillaEntryAngle) {
         BlockPos connection = ChainConveyorRidingHandler.ridingConnection;

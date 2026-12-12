@@ -615,7 +615,7 @@ class VCCChainConveyorMathTest {
     void loopInteractionBoundsAreRayPickableFromTheirMountingFace() {
         for (Direction facing : Direction.values()) {
             AABB bounds = VCCChainConveyorMath.loopInteractionBounds(facing);
-            Vec3 axis = Vec3.atLowerCornerOf(facing.getNormal());
+            Vec3 axis = Vec3.atLowerCornerOf(facing.getUnitVec3i());
             Vec3 center = new Vec3(0.5, 0.5, 0.5);
             Vec3 hit = bounds.clip(center.add(axis.scale(2)), center.subtract(axis.scale(2)))
                     .orElseThrow(() -> new AssertionError("No hit for " + facing));
@@ -629,7 +629,7 @@ class VCCChainConveyorMathTest {
     void loopInteractionBoundsRejectRaysOutsideTheWheelSpan() {
         for (Direction facing : Direction.values()) {
             AABB bounds = VCCChainConveyorMath.loopInteractionBounds(facing);
-            Vec3 axis = Vec3.atLowerCornerOf(facing.getNormal());
+            Vec3 axis = Vec3.atLowerCornerOf(facing.getUnitVec3i());
             Vec3 outside = switch (facing.getAxis()) {
                 case X -> new Vec3(0.5, 2.0, 0.5);
                 case Y -> new Vec3(2.0, 0.5, 0.5);

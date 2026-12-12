@@ -4,20 +4,32 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.resources.Identifier;
 
-@Mod(VerticalChainConveyors.MOD_ID)
-public class VerticalChainConveyors {
+public class VerticalChainConveyors implements ModInitializer {
 
     public static final String MOD_ID = "verticalchainconveyors";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final boolean DEBUG_ROUTING =
             Boolean.getBoolean(MOD_ID + ".debugRouting");
 
-    public VerticalChainConveyors(ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, VCCServerConfig.SPEC);
+    @Override
+    public void onInitialize() {
+        VCCConfig.load();
+
+        PayloadTypeRegistry.clientboundPlay().register(VCCConfigPayload.TYPE, VCCConfigPayload.CODEC);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (ServerPlayNetworking.canSend(handler, VCCConfigPayload.TYPE))
+                sender.sendPacket(new VCCConfigPayload(VCCConfig.allowSteepMixedAxisConnectionsOnServer()));
+        });
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     public static void debugRouting(String message, Object... args) {

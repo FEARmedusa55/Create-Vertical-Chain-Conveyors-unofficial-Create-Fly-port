@@ -9,26 +9,23 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity.ConnectionStats;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorPackage;
-import com.osyris.verticalchainconveyors.AxisContext;
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import com.zurrtum.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
+import com.zurrtum.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity.ConnectionStats;
+import com.zurrtum.create.content.kinetics.chainConveyor.ChainConveyorPackage;
 import com.osyris.verticalchainconveyors.VCCChainConveyorMath;
 import com.osyris.verticalchainconveyors.VCCDeferredStatsRefresh;
 import com.osyris.verticalchainconveyors.VerticalChainConveyors;
 
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import dev.engine_room.flywheel.lib.visualization.VisualizationHelper;
+import com.osyris.verticalchainconveyors.client.VCCClientHooks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -36,7 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-@Mixin(value = ChainConveyorBlockEntity.class, remap = false)
+@Mixin(ChainConveyorBlockEntity.class)
 public abstract class ChainConveyorBlockEntityMixin {
 
     @Shadow public abstract void prepareStats();
@@ -59,7 +56,7 @@ public abstract class ChainConveyorBlockEntityMixin {
     @Unique private boolean vcc_statsUsedFallback;
 
     @Inject(method = "read", at = @At("TAIL"))
-    private void vccRefreshVisualsAfterRead(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
+    private void vccRefreshVisualsAfterRead(ValueInput view, boolean clientPacket, CallbackInfo ci) {
         BlockEntity self = (BlockEntity)(Object)this;
         Level level = self.getLevel();
         vcc_statsRefresh.arm();
@@ -106,15 +103,7 @@ public abstract class ChainConveyorBlockEntityMixin {
         updateChainShapes();
         ((VCCCachedRenderBBAccessor)(Object)this).vcc_invalidateRenderBoundingBox();
 
-        if (VisualizationManager.supportsVisualization(level)) {
-            VisualizationHelper.tryAddBlockEntity(self);
-            VisualizationHelper.queueUpdate(self);
-        }
-
-        ((KineticBlockEntity)(Object)this).requestModelDataUpdate();
-
-        BlockState state = self.getBlockState();
-        level.sendBlockUpdated(self.getBlockPos(), state, state, 16);
+        VCCClientHooks.refreshVisuals(self, level);
     }
 
     @Inject(method = "propagateRotationTo", at = @At("HEAD"), cancellable = true)
@@ -132,21 +121,6 @@ public abstract class ChainConveyorBlockEntityMixin {
                 ? stateTo.getValue(BlockStateProperties.FACING)
                 : Direction.DOWN;
         cir.setReturnValue(VCCChainConveyorMath.rotationSpeedModifier(diff, sourceFacing, targetFacing));
-    }
-
-    /**
-     * push the block's facing into the thread-local before ChainConveyorBB is
-     * constructed inside updateChainShapes, so ChainConveyorShapeBBMixin can read it.
-     */
-    @Inject(method = "updateChainShapes", at = @At("HEAD"))
-    private void vccPushFacing(CallbackInfo ci) {
-        BlockEntity self = (BlockEntity)(Object)this;
-        AxisContext.CURRENT_FACING.set(vccFacing(self));
-    }
-
-    @Inject(method = "updateChainShapes", at = @At("RETURN"))
-    private void vccClearFacing(CallbackInfo ci) {
-        AxisContext.CURRENT_FACING.set(Direction.DOWN);
     }
 
     @Inject(method = "updateBoxWorldPositions", at = @At("TAIL"))
@@ -224,7 +198,7 @@ public abstract class ChainConveyorBlockEntityMixin {
     }
 
     @Redirect(method = "tick", require = 1, at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lnet/minecraft/world/phys/Vec3;length()D", remap = false))
+            target = "Lnet/minecraft/world/phys/Vec3;length()D"))
     private double vccUseActualChainLengthWhenFlippingTravellingPackage(Vec3 offsetVec) {
         BlockEntity self = (BlockEntity)(Object)this;
         BlockPos offset = new BlockPos(Mth.floor(offsetVec.x), Mth.floor(offsetVec.y), Mth.floor(offsetVec.z));
@@ -244,7 +218,7 @@ public abstract class ChainConveyorBlockEntityMixin {
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE",
-            target = "Lcom/simibubi/create/content/kinetics/chainConveyor/ChainConveyorBlockEntity;addLoopingPackage(Lcom/simibubi/create/content/kinetics/chainConveyor/ChainConveyorPackage;)Z"))
+            target = "Lcom/zurrtum/create/content/kinetics/chainConveyor/ChainConveyorBlockEntity;addLoopingPackage(Lcom/zurrtum/create/content/kinetics/chainConveyor/ChainConveyorPackage;)Z"))
     private boolean vccAddLoopingPackageAtTargetEntry(ChainConveyorBlockEntity target,
             ChainConveyorPackage box) {
         BlockEntity source = (BlockEntity)(Object)this;

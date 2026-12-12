@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlock;
-import com.simibubi.create.content.kinetics.base.KineticBlock;
+import com.zurrtum.create.content.kinetics.chainConveyor.ChainConveyorBlock;
+import com.zurrtum.create.content.kinetics.base.KineticBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,16 +17,21 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import com.osyris.verticalchainconveyors.VCCChainConveyorMath;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-@Mixin(value = ChainConveyorBlock.class, remap = false)
+@Mixin(ChainConveyorBlock.class)
 public abstract class ChainConveyorBlockMixin extends KineticBlock {
 
     @Unique
-    private static final DirectionProperty VCC_FACING = BlockStateProperties.FACING;
+    private static final EnumProperty<Direction> VCC_FACING = BlockStateProperties.FACING;
 
     // pre-built shapes for each axis orientation.
     // shape only depends on the axis of the wheel (not the facing's sign)
@@ -77,6 +82,25 @@ public abstract class ChainConveyorBlockMixin extends KineticBlock {
     private void vccSetDefaultState(Properties props, CallbackInfo ci) {
         // default facing = DOWN preserves the original horizontal floor-mounted behaviour
         this.registerDefaultState(this.stateDefinition.any().setValue(VCC_FACING, Direction.DOWN));
+    }
+
+    // ChainConveyorBlock declares none of these three, so they become its overrides.
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(BlockStateProperties.FACING);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(BlockStateProperties.FACING,
+                VCCChainConveyorMath.rotateFacing(state.getValue(BlockStateProperties.FACING), rotation));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(BlockStateProperties.FACING,
+                VCCChainConveyorMath.mirrorFacing(state.getValue(BlockStateProperties.FACING), mirror));
     }
 
     /**

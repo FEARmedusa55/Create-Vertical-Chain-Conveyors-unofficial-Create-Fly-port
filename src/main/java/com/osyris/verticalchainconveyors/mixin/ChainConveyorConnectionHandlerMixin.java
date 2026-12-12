@@ -8,24 +8,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlock;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorConnectionHandler;
-import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorConnectionPacket;
-import com.simibubi.create.content.equipment.blueprint.BlueprintOverlayRenderer;
-import com.simibubi.create.foundation.utility.CreateLang;
-import com.simibubi.create.infrastructure.config.AllConfigs;
+import com.zurrtum.create.AllBlocks;
+import com.zurrtum.create.content.kinetics.chainConveyor.ChainConveyorBlock;
+import com.zurrtum.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
+import com.zurrtum.create.client.content.kinetics.chainConveyor.ChainConveyorConnectionHandler;
+import com.zurrtum.create.infrastructure.packet.c2s.ChainConveyorConnectionPacket;
+import com.zurrtum.create.client.content.equipment.blueprint.BlueprintOverlayRenderer;
+import com.zurrtum.create.client.foundation.utility.CreateLang;
+import com.zurrtum.create.infrastructure.config.AllConfigs;
 import com.osyris.verticalchainconveyors.VCCChainConveyorMath;
-import com.osyris.verticalchainconveyors.VCCServerConfig;
+import com.osyris.verticalchainconveyors.VCCConfig;
 
-import net.createmod.catnip.outliner.Outliner;
+import com.zurrtum.create.client.catnip.outliner.Outliner;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -37,17 +36,16 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
-@Mixin(value = ChainConveyorConnectionHandler.class, remap = false)
+@Mixin(ChainConveyorConnectionHandler.class)
 public abstract class ChainConveyorConnectionHandlerMixin {
 
     @Shadow private static BlockPos firstPos;
     @Shadow private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> firstDim;
 
     @Inject(method = "clientTick", at = @At("HEAD"), cancellable = true)
-    private static void vccClientTick(CallbackInfo ci) {
+    private static void vccClientTick(Minecraft mc, CallbackInfo ci) {
         if (firstPos == null) return;
 
-        Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) return;
 
@@ -136,7 +134,7 @@ public abstract class ChainConveyorConnectionHandlerMixin {
      * checks then take over the rest of the validation ourselves.
      */
     @Inject(method = "validateAndConnect", at = @At("HEAD"), cancellable = true)
-    private static void vccValidateAndConnect(LevelAccessor level, BlockPos pos, Player player,
+    private static void vccValidateAndConnect(LevelAccessor level, BlockPos pos, LocalPlayer player,
             ItemStack chain, boolean simulate, CallbackInfoReturnable<Boolean> cir) {
 
         if (firstPos == null) return;
@@ -154,8 +152,8 @@ public abstract class ChainConveyorConnectionHandlerMixin {
                 ? targetState.getValue(BlockStateProperties.FACING)
                 : Direction.DOWN;
         if (facing == Direction.DOWN && targetFacing == Direction.DOWN
-                && AllBlocks.CHAIN_CONVEYOR.has(sourceState)
-                && AllBlocks.CHAIN_CONVEYOR.has(targetState))
+                && sourceState.is(AllBlocks.CHAIN_CONVEYOR)
+                && targetState.is(AllBlocks.CHAIN_CONVEYOR))
             return; // let original handle floor-to-floor mounts
 
         if (!simulate && player.isShiftKeyDown()) {
@@ -186,7 +184,7 @@ public abstract class ChainConveyorConnectionHandlerMixin {
             return;
         }
         if (VCCChainConveyorMath.tooSteepUnderPolicy(validation, facing, targetFacing,
-                VCCServerConfig.allowSteepMixedAxisConnections())) {
+                VCCConfig.allowSteepMixedAxisConnectionsOnClient())) {
             cir.setReturnValue(vccFail("chain_conveyor.too_steep"));
             return;
         }
@@ -227,8 +225,8 @@ public abstract class ChainConveyorConnectionHandlerMixin {
 
         if (simulate) { cir.setReturnValue(true); return; }
 
-        net.createmod.catnip.platform.CatnipServices.NETWORK
-                .sendToServer(new ChainConveyorConnectionPacket(firstPos, pos, chain, true));
+        player.connection
+                .send(new ChainConveyorConnectionPacket(firstPos, pos, chain, true));
 
         CreateLang.text("").sendStatus(player);
         firstPos = null;
@@ -265,7 +263,7 @@ public abstract class ChainConveyorConnectionHandlerMixin {
 
     @Unique
     private static boolean vccIsChain(ItemStack itemStack) {
-        return itemStack.is(Items.CHAIN);
+        return itemStack.is(Items.IRON_CHAIN);
     }
 
     @Unique
