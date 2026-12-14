@@ -8,6 +8,7 @@
 >
 > - **Started from:** [osyrisrblx/Create-Vertical-Chain-Conveyors](https://github.com/osyrisrblx/Create-Vertical-Chain-Conveyors) 1.3.1 (NeoForge 1.21.1)
 > - **Changes:** moved to Fabric 26.3 and Create Fly 6.0.9-3 (see below)
+> - **Art:** no textures in this port.
 > - **License:** MIT, as before (see `LICENSE` and `THIRD_PARTY_NOTICES.md`)
 > - **Modified:** December 2026
 
